@@ -263,20 +263,25 @@ MONSTER_TEMPLATES = {
     "bat": {"name": "Cave Bat", "hp": 20, "damage": 5, "xp": 10, "speed": 1.4, "color": "#4a4a4a", "loot": [("bat_wing", 0.5)]},
     "troll": {"name": "Rock Troll", "hp": 180, "damage": 22, "xp": 90, "speed": 0.5, "color": "#7a6b4f", "loot": [("gold", 1.0), ("stone", 0.9)]},
     "crab": {"name": "Sand Crab", "hp": 35, "damage": 5, "xp": 12, "speed": 0.7, "color": "#d9622d", "loot": [("crab_shell", 0.6), ("gold", 0.8)]},
+    "deer": {"name": "Wild Deer", "hp": 30, "damage": 2, "xp": 10, "speed": 1.4, "color": "#b8834a", "loot": [("leather", 0.9), ("gold", 0.5)]},
+    "bear": {"name": "Brown Bear", "hp": 220, "damage": 24, "xp": 110, "speed": 0.7, "color": "#5a3a20", "loot": [("leather", 1.0), ("gold", 1.0), ("wolf_fang", 0.5)]},
+    "spider": {"name": "Giant Spider", "hp": 70, "damage": 12, "xp": 30, "speed": 1.3, "color": "#2a1a3a", "loot": [("goblin_ear", 0.4), ("gold", 0.8)]},
+    "skeleton": {"name": "Skeleton Warrior", "hp": 110, "damage": 16, "xp": 55, "speed": 0.9, "color": "#e0e0d0", "loot": [("bat_wing", 0.3), ("gold", 1.0), ("stone", 0.5)]},
+    "orc": {"name": "Orc Brute", "hp": 200, "damage": 28, "xp": 120, "speed": 0.8, "color": "#4a7a3a", "loot": [("leather", 0.8), ("gold", 1.0), ("goblin_ear", 0.6)]},
     "dragon": {"name": "Ancient Dragon", "hp": 800, "damage": 45, "xp": 500, "speed": 0.6, "color": "#c02020", "loot": [("dragon_scale", 1.0), ("gold", 1.0), ("gold", 1.0), ("gold", 1.0)]},
-    "ice_golem": {"name": "Ice Golem", "hp": 600, "damage": 38, "xp": 400, "speed": 0.5, "color": "#a0d0ff", "loot": [("gold", 1.0), ("stone", 1.0), ("dragon_scale", 0.3)]},
-    "kraken": {"name": "Kraken", "hp": 1000, "damage": 55, "xp": 700, "speed": 0.4, "color": "#4a2050", "loot": [("gold", 1.0), ("gold", 1.0), ("dragon_scale", 0.5), ("crab_shell", 1.0)]},
+    "ice_golem": {"name": "Ice Golem", "hp": 350, "damage": 24, "xp": 250, "speed": 0.5, "color": "#a0d0ff", "loot": [("gold", 1.0), ("stone", 1.0), ("dragon_scale", 0.3)]},
+    "kraken": {"name": "Kraken", "hp": 500, "damage": 30, "xp": 400, "speed": 0.4, "color": "#4a2050", "loot": [("gold", 1.0), ("gold", 1.0), ("dragon_scale", 0.5), ("crab_shell", 1.0)]},
 }
 
 # Monster spawns per map: (template, count)
 MAP_SPAWNS = {
-    "farshore": [],
-    "forest": [("slime", 12), ("wolf", 6), ("goblin", 5), ("bandit", 2)],
-    "mine": [("bat", 10), ("goblin", 6), ("troll", 3)],
-    "beach": [("crab", 10), ("slime", 4)],
-    "dungeon": [("dragon", 1), ("goblin", 8), ("bat", 6)],
-    "frozen": [("ice_golem", 1), ("wolf", 8), ("bat", 5)],
-    "temple": [("kraken", 1), ("bandit", 6), ("goblin", 4)],
+    "farshore": [("deer", 6)],
+    "forest": [("slime", 12), ("wolf", 6), ("goblin", 5), ("bandit", 2), ("deer", 4), ("spider", 4), ("bear", 2)],
+    "mine": [("bat", 10), ("goblin", 6), ("troll", 3), ("skeleton", 5), ("orc", 3)],
+    "beach": [("crab", 10), ("slime", 4), ("skeleton", 3)],
+    "dungeon": [("dragon", 1), ("goblin", 8), ("bat", 6), ("skeleton", 6), ("orc", 4)],
+    "frozen": [("ice_golem", 1), ("wolf", 8), ("bat", 5), ("bear", 3), ("skeleton", 4)],
+    "temple": [("kraken", 1), ("bandit", 6), ("goblin", 4), ("skeleton", 4), ("spider", 5)],
 }
 
 # Item definitions

@@ -96,3 +96,18 @@ Nenhum admin seed. Registrar novo usuário na tela de login.
 ## Não implementados (honestamente)
 - **Party system temporário**: precisa lógica de proximidade para XP share + UI de convite; ficou fora do budget desta iteração
 - **Housing** (casa própria com mobília): requer sistema de propriedade de tiles + mobília + persistência de layout; iteração dedicada.
+
+## Update 2026-02-06 (Iteração 6 - Balancing + Monstros)
+- **Balancing bosses**: Ice Golem reduzido 600→350 HP e 38→24 dmg; Kraken reduzido 1000→500 HP e 55→30 dmg (agora balanceados para lvl 8-12)
+- **5 novos monstros/animais**: deer (Farshore/Forest), bear (Forest/Frozen), spider (Forest/Temple), skeleton (Mine/Beach/dungeons), orc (Mine/Dragon's Lair)
+- Farshore agora tem cervos pastando (não hostis fortes)
+- Todos os mapas repovoados com mix maior de criaturas
+
+## NÃO implementados (honestidade completa)
+- **Raids** (multi-player boss em cooperação com loot bonus): requer sistema de instância + timer de raid + repartição de loot — iteração dedicada
+- **Mais cidades** (múltiplas Farshores com culturas próprias): requer geração/mapeamento de mais 3-5 mapas de cidade + NPCs únicos + lore — iteração dedicada
+- **Magia expandida** (mais que fireball/heal): sistema de árvore de skills + livros de magia + escola — iteração dedicada  
+- **PvP opcional** (toggle friendly-fire + zonas PvP): requer flag por player + zonas designadas + ranking PvP separado — iteração dedicada
+- **Housing**: sistema de terreno próprio + editor de mobília + persistência de layout — iteração dedicada (~600 linhas)
+- **Party system** com XP share em raio: precisa lógica de group state + convite/aceite UI — iteração dedicada
+- **Daily quests procedurais**: gerador + tracking + reset diário — iteração dedicada
