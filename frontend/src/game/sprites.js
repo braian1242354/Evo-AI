@@ -109,7 +109,9 @@ export function drawCharacter(ctx, px, py, opts = {}) {
     dir = "down",
     isEnemy = false,
     equipment = {},
+    walkPhase = 0,
   } = opts;
+  const legOff = walkPhase === 1 ? 1 : walkPhase === 2 ? -1 : 0;
 
   // Shadow
   ctx.fillStyle = "rgba(0,0,0,0.3)";
@@ -117,14 +119,14 @@ export function drawCharacter(ctx, px, py, opts = {}) {
   ctx.ellipse(px + 16, py + 30, 10, 3, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Legs
+  // Legs (with walk anim)
   ctx.fillStyle = pants;
-  ctx.fillRect(px + 10, py + 20, 5, 8);
-  ctx.fillRect(px + 17, py + 20, 5, 8);
+  ctx.fillRect(px + 10, py + 20 + legOff, 5, 8);
+  ctx.fillRect(px + 17, py + 20 - legOff, 5, 8);
   // Boots
   ctx.fillStyle = "#3a2a1a";
-  ctx.fillRect(px + 10, py + 27, 5, 3);
-  ctx.fillRect(px + 17, py + 27, 5, 3);
+  ctx.fillRect(px + 10, py + 27 + legOff, 5, 3);
+  ctx.fillRect(px + 17, py + 27 - legOff, 5, 3);
   // Body
   ctx.fillStyle = equipment.chest ? getEquipColor(equipment.chest, shirt) : shirt;
   ctx.fillRect(px + 8, py + 12, 16, 10);
@@ -257,6 +259,27 @@ export function drawMonster(ctx, px, py, mob) {
     ctx.fillStyle = "#000";
     ctx.fillRect(px + 12, py + 17, 2, 2);
     ctx.fillRect(px + 18, py + 17, 2, 2);
+  } else if (template === "dragon") {
+    // Big red dragon (2x size, drawn centered)
+    ctx.fillStyle = "#801010";
+    ctx.fillRect(px - 12, py - 12, 56, 48);
+    ctx.fillStyle = color;
+    ctx.fillRect(px - 8, py - 8, 48, 40);
+    // Wings
+    ctx.fillStyle = "#601010";
+    ctx.fillRect(px - 20, py + 4, 12, 16);
+    ctx.fillRect(px + 40, py + 4, 12, 16);
+    // Eyes
+    ctx.fillStyle = "#ff0";
+    ctx.fillRect(px + 2, py, 4, 4);
+    ctx.fillRect(px + 26, py, 4, 4);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(px + 3, py + 1, 2, 2);
+    ctx.fillRect(px + 27, py + 1, 2, 2);
+    // Teeth
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(px + 8, py + 18, 3, 6);
+    ctx.fillRect(px + 20, py + 18, 3, 6);
   } else {
     ctx.fillStyle = color;
     ctx.fillRect(px + 8, py + 8, 16, 20);
@@ -322,6 +345,9 @@ export function drawItemIcon(ctx, item, px, py, size = 32) {
     helm_i: () => { ctx.fillStyle = "#8a8a8a"; ctx.fillRect(px + 6 * s, py + 8 * s, 20 * s, 14 * s); ctx.fillRect(px + 8 * s, py + 4 * s, 16 * s, 6 * s); },
     potion_r: () => { ctx.fillStyle = "#a63030"; ctx.fillRect(px + 10 * s, py + 12 * s, 12 * s, 14 * s); ctx.fillStyle = "#8b5a2b"; ctx.fillRect(px + 12 * s, py + 6 * s, 8 * s, 8 * s); },
     potion_b: () => { ctx.fillStyle = "#3a7ad4"; ctx.fillRect(px + 10 * s, py + 12 * s, 12 * s, 14 * s); ctx.fillStyle = "#8b5a2b"; ctx.fillRect(px + 12 * s, py + 6 * s, 8 * s, 8 * s); },
+    scale: () => { ctx.fillStyle = "#c02020"; ctx.beginPath(); ctx.arc(px + 16 * s, py + 16 * s, 10 * s, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#801010"; ctx.fillRect(px + 12 * s, py + 12 * s, 8 * s, 8 * s); },
+    sword_d: () => { ctx.fillStyle = "#c02020"; ctx.fillRect(px + 14 * s, py + 2 * s, 4 * s, 22 * s); ctx.fillStyle = "#f0c040"; ctx.fillRect(px + 10 * s, py + 20 * s, 12 * s, 4 * s); ctx.fillStyle = "#fff"; ctx.fillRect(px + 15 * s, py + 4 * s, 2 * s, 8 * s); },
+    armor_d: () => { ctx.fillStyle = "#c02020"; ctx.fillRect(px + 6 * s, py + 6 * s, 20 * s, 20 * s); ctx.fillStyle = "#801010"; ctx.fillRect(px + 14 * s, py + 6 * s, 4 * s, 20 * s); ctx.fillStyle = "#f0c040"; ctx.fillRect(px + 12 * s, py + 12 * s, 8 * s, 4 * s); },
   };
   const fn = iconMap[item.icon];
   if (fn) fn();

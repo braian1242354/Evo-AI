@@ -51,3 +51,13 @@
 
 ## Test Credentials
 Nenhum admin seed. Registrar novo usuário na tela de login.
+
+## Update 2026-02-06 (Extras "tudo")
+- **Walk cycle animation**: pernas alternam a cada tile andado
+- **Sistema de magias**: F = Fireball (8 MP, dano em linha 4 tiles com AOE), H = Heal (10 MP, restaura HP)
+- **Efeitos visuais**: bolas de fogo animadas + círculo verde de cura
+- **Chat global**: botão toggle LOCAL/GLOBAL no chat (envia broadcast para todos jogadores)
+- **Sistema de crafting**: novo NPC "Artesão Kord" em Farshore com 6 receitas (iron/steel/dragon swords, armors, helms) consumindo materiais + gold
+- **Novo mapa dungeon**: "Dragon's Lair" acessível pelo Deep Mine (portal em 5,5)
+- **Boss dragão** com 800 HP, 45 dmg, 500 XP + dragon scales para forjar Dragon Sword (40 dmg) e Dragon Armor (20 def)
+- **Backend**: novos endpoints WS: `spell`, `craft`, `chat_global`; novos itens (dragon_scale, dragon_sword, dragon_armor)

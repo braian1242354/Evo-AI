@@ -23,6 +23,7 @@ from game_data import (
     MAPS,
     MONSTER_TEMPLATES,
     NPCS,
+    RECIPES,
     SOLID_TILES,
     STARTING_INVENTORY,
     xp_for_level,
@@ -207,6 +208,7 @@ async def get_all_world(user: dict = Depends(current_user)):
         "maps": {mid: {"name": m["name"], "tiles": m["tiles"], "portals": m["portals"]} for mid, m in MAPS.items()},
         "npcs": NPCS,
         "items": ITEMS,
+        "recipes": RECIPES,
     }
 
 
@@ -557,6 +559,70 @@ async def ws_endpoint(ws: WebSocket):
                     await db.characters.update_one({"_id": user_id}, {"$set": char})
             elif t == "ping":
                 await ws.send_json({"t": "pong"})
+            elif t == "chat_global":
+                text = str(msg.get("text", ""))[:200]
+                if text:
+                    payload = {"t": "chat", "from": char["username"], "text": text, "global": True}
+                    for uid2, ent2 in world.players.items():
+                        try:
+                            await ent2["ws"].send_json(payload)
+                        except Exception:
+                            pass
+            elif t == "spell":
+                spell = msg.get("spell")
+                if spell == "fireball" and char["mp"] >= 8:
+                    dir_ = char.get("dir", "down")
+                    dxs = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}[dir_]
+                    hits = []
+                    dmg = total_damage(char) + 10 + char["level"] * 2
+                    for step in range(1, 5):
+                        tx = char["x"] + dxs[0] * step
+                        ty = char["y"] + dxs[1] * step
+                        for mob in world.monsters.values():
+                            if mob["map"] == char["map"] and mob["hp"] > 0 and mob["x"] == tx and mob["y"] == ty:
+                                mob["hp"] = max(0, mob["hp"] - dmg)
+                                hits.append(mob["id"])
+                                if mob["hp"] <= 0:
+                                    tpl = MONSTER_TEMPLATES[mob["template"]]
+                                    for item_id, ch in tpl["loot"]:
+                                        if random.random() < ch:
+                                            qty = random.randint(2, 8) if item_id == "gold" else 1
+                                            if item_id == "gold":
+                                                char["gold"] += qty
+                                            else:
+                                                _add_item(char, item_id, qty)
+                                    char["xp"] += mob["xp"]
+                                    char["kills"][mob["template"]] = char["kills"].get(mob["template"], 0) + 1
+                                    _update_quests_kill(char, mob["template"])
+                                    mob["respawn_at"] = time.time() + 20
+                                    await world.broadcast(char["map"], {"t": "monster_died", "id": mob["id"]})
+                    char["mp"] -= 8
+                    maybe_levelup(char)
+                    await world.broadcast(char["map"], {"t": "spell_cast", "from": user_id, "spell": "fireball", "dir": dir_, "x": char["x"], "y": char["y"]})
+                    for mid_h in hits:
+                        mob = world.monsters.get(mid_h)
+                        if mob:
+                            await world.broadcast(char["map"], {"t": "combat", "attacker": user_id, "target": mob["id"], "dmg": dmg, "target_hp": mob["hp"]})
+                    await ws.send_json({"t": "char_update", "char": _char_public(char)})
+                    await db.characters.update_one({"_id": user_id}, {"$set": char})
+                elif spell == "heal" and char["mp"] >= 10:
+                    char["mp"] -= 10
+                    char["hp"] = min(char["max_hp"], char["hp"] + 30 + char["level"] * 3)
+                    await ws.send_json({"t": "char_update", "char": _char_public(char)})
+                    await world.broadcast(char["map"], {"t": "spell_cast", "from": user_id, "spell": "heal", "x": char["x"], "y": char["y"]})
+                    await db.characters.update_one({"_id": user_id}, {"$set": char})
+            elif t == "craft":
+                item_id = msg.get("item")
+                if item_id in RECIPES:
+                    r = RECIPES[item_id]
+                    have = all(sum(i["qty"] for i in char["inventory"] if i["item"] == mid) >= q for mid, q in r["materials"].items())
+                    if have and char["gold"] >= r["gold"]:
+                        for mid, q in r["materials"].items():
+                            _remove_item(char, mid, q)
+                        char["gold"] -= r["gold"]
+                        _add_item(char, item_id, 1)
+                        await ws.send_json({"t": "char_update", "char": _char_public(char), "crafted": item_id})
+                        await db.characters.update_one({"_id": user_id}, {"$set": char})
     except WebSocketDisconnect:
         pass
     except Exception as e:

@@ -139,6 +139,27 @@ def _generate_beach():
     return m
 
 
+def _generate_dungeon():
+    w, h = 50, 45
+    m = _empty_map(w, h, CAVE_FLOOR)
+    rng = random.Random(7)
+    _border(m, WALL)
+    # rooms with walls between
+    for x in range(5, w - 5, 12):
+        for y in range(5, h - 5, 10):
+            _rect(m, x, y, 8, 6, STONE)
+    # lava rivers
+    for i in range(w):
+        if i % 5 != 0:
+            m[22][i] = LAVA if i % 3 else CAVE_FLOOR
+    # scattered rocks
+    for _ in range(60):
+        x, y = rng.randint(1, w - 2), rng.randint(1, h - 2)
+        if m[y][x] == CAVE_FLOOR:
+            m[y][x] = ROCK
+    return m
+
+
 MAPS = {
     "farshore": {
         "name": "Farshore Town",
@@ -160,13 +181,22 @@ MAPS = {
         "name": "Deep Mine",
         "tiles": _generate_mine(),
         "spawn": {"x": 27, "y": 47},
-        "portals": [{"x": 27, "y": 48, "to": "farshore", "tx": 30, "ty": 2}],
+        "portals": [
+            {"x": 27, "y": 48, "to": "farshore", "tx": 30, "ty": 2},
+            {"x": 5, "y": 5, "to": "dungeon", "tx": 3, "ty": 3},
+        ],
     },
     "beach": {
         "name": "Sunny Beach",
         "tiles": _generate_beach(),
         "spawn": {"x": 62, "y": 20},
         "portals": [{"x": 63, "y": 20, "to": "farshore", "tx": 2, "ty": 22}],
+    },
+    "dungeon": {
+        "name": "Dragon's Lair",
+        "tiles": _generate_dungeon(),
+        "spawn": {"x": 3, "y": 3},
+        "portals": [{"x": 1, "y": 3, "to": "mine", "tx": 5, "ty": 5}],
     },
 }
 
@@ -179,6 +209,7 @@ MONSTER_TEMPLATES = {
     "bat": {"name": "Cave Bat", "hp": 20, "damage": 5, "xp": 10, "speed": 1.4, "color": "#4a4a4a", "loot": [("bat_wing", 0.5)]},
     "troll": {"name": "Rock Troll", "hp": 180, "damage": 22, "xp": 90, "speed": 0.5, "color": "#7a6b4f", "loot": [("gold", 1.0), ("stone", 0.9)]},
     "crab": {"name": "Sand Crab", "hp": 35, "damage": 5, "xp": 12, "speed": 0.7, "color": "#d9622d", "loot": [("crab_shell", 0.6), ("gold", 0.8)]},
+    "dragon": {"name": "Ancient Dragon", "hp": 800, "damage": 45, "xp": 500, "speed": 0.6, "color": "#c02020", "loot": [("dragon_scale", 1.0), ("gold", 1.0), ("gold", 1.0), ("gold", 1.0)]},
 }
 
 # Monster spawns per map: (template, count)
@@ -187,6 +218,7 @@ MAP_SPAWNS = {
     "forest": [("slime", 12), ("wolf", 6), ("goblin", 5), ("bandit", 2)],
     "mine": [("bat", 10), ("goblin", 6), ("troll", 3)],
     "beach": [("crab", 10), ("slime", 4)],
+    "dungeon": [("dragon", 1), ("goblin", 8), ("bat", 6)],
 }
 
 # Item definitions
@@ -211,6 +243,19 @@ ITEMS = {
     "iron_helm": {"name": "Iron Helm", "type": "armor", "slot": "head", "defense": 6, "value": 90, "icon": "helm_i"},
     "hp_potion": {"name": "Health Potion", "type": "consumable", "heal": 40, "value": 15, "icon": "potion_r"},
     "mp_potion": {"name": "Mana Potion", "type": "consumable", "mana": 30, "value": 15, "icon": "potion_b"},
+    "dragon_scale": {"name": "Dragon Scale", "type": "material", "value": 80, "icon": "scale"},
+    "dragon_sword": {"name": "Dragon Sword", "type": "weapon", "slot": "weapon", "damage": 40, "value": 500, "icon": "sword_d"},
+    "dragon_armor": {"name": "Dragon Armor", "type": "armor", "slot": "chest", "defense": 20, "value": 400, "icon": "armor_d"},
+}
+
+# Crafting recipes: item -> {materials: {id: qty}, gold_cost}
+RECIPES = {
+    "iron_sword": {"materials": {"wood": 2, "iron_ore": 3}, "gold": 30},
+    "steel_sword": {"materials": {"iron_ore": 5, "stone": 3}, "gold": 100},
+    "iron_armor": {"materials": {"iron_ore": 6, "leather": 2}, "gold": 80},
+    "iron_helm": {"materials": {"iron_ore": 3, "leather": 1}, "gold": 40},
+    "dragon_sword": {"materials": {"dragon_scale": 3, "iron_ore": 10}, "gold": 300},
+    "dragon_armor": {"materials": {"dragon_scale": 5, "leather": 5}, "gold": 250},
 }
 
 # NPCs (id, map, x, y, name, dialog, shop items)
@@ -225,8 +270,11 @@ NPCS = [
      "dialog": "Poções frescas para sua jornada!",
      "shop": ["hp_potion", "mp_potion"]},
     {"id": "npc_mineboss", "map": "mine", "x": 27, "y": 45, "name": "Capataz Bran",
-     "dialog": "As profundezas escondem trolls e riquezas. Traga-me 10 minérios de ferro.",
+     "dialog": "As profundezas escondem trolls e riquezas. Traga-me 10 minérios de ferro. A passagem para o Covil do Dragão está a nordeste (5,5).",
      "quest": {"id": "q2", "title": "Mineirador", "desc": "Colete 10 minérios de ferro.", "target_item": "iron_ore", "count": 10, "reward_xp": 120, "reward_gold": 100}},
+    {"id": "npc_crafter", "map": "farshore", "x": 16, "y": 30, "name": "Artesão Kord",
+     "dialog": "Traga materiais brutos e eu forjarei equipamentos poderosos para você!",
+     "crafter": True},
 ]
 
 STARTING_INVENTORY = ["wooden_sword", "hp_potion", "hp_potion"]

@@ -26,6 +26,7 @@ export default function Game({ token, onLogout }) {
   const [char, setChar] = useState(null);
   const [chat, setChat] = useState([]);
   const [chatInput, setChatInput] = useState("");
+  const [chatGlobal, setChatGlobal] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
   const [showQuests, setShowQuests] = useState(false);
   const [dialogNpc, setDialogNpc] = useState(null);
@@ -54,6 +55,7 @@ export default function Game({ token, onLogout }) {
         stateRef.current.allMaps = w.data.maps;
         stateRef.current.npcs = w.data.npcs;
         stateRef.current.items = w.data.items;
+        stateRef.current.recipes = w.data.recipes || {};
 
         ws = new WebSocket(WS_URL);
         wsRef.current = ws;
@@ -155,8 +157,16 @@ export default function Game({ token, onLogout }) {
         st.mapData = md; setMapName(md.name);
         break;
       case "chat":
-        addChat({ from: m.from, text: m.text });
+        addChat({ from: m.from, text: m.text, global: m.global });
         break;
+      case "spell_cast": {
+        // visual effect
+        const cx = m.x * TILE_SIZE + TILE_SIZE / 2;
+        const cy = m.y * TILE_SIZE + TILE_SIZE / 2;
+        stateRef.current.effects = stateRef.current.effects || [];
+        stateRef.current.effects.push({ type: m.spell, x: cx, y: cy, dir: m.dir, born: performance.now() });
+        break;
+      }
       default: break;
     }
   }, []);
@@ -207,6 +217,8 @@ export default function Game({ token, onLogout }) {
       st.lastMove = now;
       st.char.dir = dir;
       const nx = st.char.x + dx, ny = st.char.y + dy;
+      // Update walk phase
+      st.walkPhase = ((st.walkPhase || 0) + 1) % 4;
       send({ t: "move", x: nx, y: ny, dir });
       st.char.x = nx; st.char.y = ny;
     };
@@ -313,10 +325,35 @@ export default function Game({ token, onLogout }) {
         shirt: "#4a7ac9", pants: "#5a3a20",
         name: st.char.username, hp: st.char.hp, maxHp: st.char.max_hp,
         dir: st.char.dir, equipment: st.char.equipment,
+        walkPhase: (st.walkPhase || 0) % 2 ? 1 : 2,
       });
 
       // Floating texts
       const now = performance.now();
+      // Spell effects
+      st.effects = (st.effects || []).filter((f) => now - f.born < 700);
+      st.effects.forEach((f) => {
+        const age = (now - f.born) / 700;
+        const sx = f.x - camX, sy = f.y - camY;
+        if (f.type === "fireball") {
+          const d = f.dir || "down";
+          const dxs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[d] || [0, 1];
+          for (let step = 1; step <= 4; step++) {
+            const px = sx + dxs[0] * step * TILE_SIZE;
+            const py = sy + dxs[1] * step * TILE_SIZE;
+            ctx.globalAlpha = (1 - age) * 0.9;
+            ctx.fillStyle = "#ff8020";
+            ctx.beginPath(); ctx.arc(px, py, 10 + age * 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ffff40";
+            ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (f.type === "heal") {
+          ctx.globalAlpha = 1 - age;
+          ctx.strokeStyle = "#40ff80"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(sx, sy, 20 + age * 30, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      });
       st.floating = st.floating.filter((f) => now - f.born < 1200);
       st.floating.forEach((f) => {
         const age = (now - f.born) / 1200;
@@ -342,7 +379,7 @@ export default function Game({ token, onLogout }) {
   const sendChat = (e) => {
     e?.preventDefault();
     if (chatInput.trim()) {
-      send({ t: "chat", text: chatInput.trim() });
+      send({ t: chatGlobal ? "chat_global" : "chat", text: chatInput.trim() });
       setChatInput("");
     }
   };
@@ -388,6 +425,7 @@ export default function Game({ token, onLogout }) {
         <div className="controls-hint">
           <b>WASD/Setas</b> mover<br />
           <b>Espaço</b> atacar/coletar/falar<br />
+          <b>F</b> fireball (8MP) &nbsp; <b>H</b> heal (10MP)<br />
           <b>I</b> inventário &nbsp; <b>Q</b> quests<br />
           <b>1-9</b> usar item &nbsp; <b>Enter</b> chat
         </div>
@@ -396,15 +434,19 @@ export default function Game({ token, onLogout }) {
         <div className="chat-box" data-testid="chat-box">
           <div className="chat-log">
             {chat.map((m, i) => (
-              <div key={i} className={`chat-msg ${m.sys ? "system" : ""}`}>
-                <span className="from">[{m.from}]</span> {m.text}
+              <div key={i} className={`chat-msg ${m.sys ? "system" : ""}`} style={m.global ? { color: "#ffb020" } : {}}>
+                <span className="from">[{m.global ? "GLOBAL " : ""}{m.from}]</span> {m.text}
               </div>
             ))}
           </div>
           <form className="chat-input-row" onSubmit={sendChat}>
+            <button type="button" className="chat-send" style={{ background: chatGlobal ? "#a63020" : "#5a3a20" }}
+              onClick={() => setChatGlobal((v) => !v)} data-testid="chat-toggle-global">
+              {chatGlobal ? "GLOBAL" : "LOCAL"}
+            </button>
             <input data-testid="chat-input" className="chat-input" value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Digite mensagem..." maxLength={200} />
+              placeholder={chatGlobal ? "Mensagem global..." : "Mensagem local..."} maxLength={200} />
             <button className="chat-send" type="submit">ENVIAR</button>
           </form>
         </div>
@@ -526,8 +568,9 @@ function QuestsPanel({ char, onClose, send }) {
   );
 }
 
-function NpcDialog({ npc, char, items, onClose, send }) {
-  const [tab, setTab] = useState(npc.shop ? "shop" : "dialog");
+function NpcDialog({ npc, char, items, recipes, onClose, send }) {
+  const [tab, setTab] = useState(npc.shop ? "shop" : npc.crafter ? "craft" : "dialog");
+  const hasQty = (id) => (char.inventory || []).filter((i) => i.item === id).reduce((s, i) => s + i.qty, 0);
   return (
     <div className="panel npc-dialog" data-testid="panel-npc">
       <div className="panel-header">{npc.name}<span className="panel-close" onClick={onClose}>X</span></div>
@@ -545,9 +588,33 @@ function NpcDialog({ npc, char, items, onClose, send }) {
                 Reivindicar recompensa!
               </button>
             )}
-            {npc.shop && (
-              <button className="btn-primary" style={{ marginTop: 8 }} onClick={() => setTab("shop")}>Ver loja</button>
-            )}
+            {npc.shop && <button className="btn-primary" style={{ marginTop: 8 }} onClick={() => setTab("shop")}>Ver loja</button>}
+            {npc.crafter && <button className="btn-primary" style={{ marginTop: 8 }} onClick={() => setTab("craft")}>Ver receitas</button>}
+          </>
+        )}
+        {tab === "craft" && (
+          <>
+            <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+              <button className="login-tab active" onClick={() => setTab("craft")}>FORJAR</button>
+              <button className="login-tab" onClick={() => setTab("dialog")}>FALAR</button>
+            </div>
+            {Object.entries(recipes).map(([iid, r]) => {
+              const it = items[iid];
+              const canCraft = char.gold >= r.gold && Object.entries(r.materials).every(([m, q]) => hasQty(m) >= q);
+              return (
+                <div key={iid} className="shop-item" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+                  <div><b>{it?.name}</b> — {r.gold}💰</div>
+                  <div style={{ fontSize: 16 }}>
+                    {Object.entries(r.materials).map(([m, q]) => (
+                      <span key={m} style={{ marginRight: 8, color: hasQty(m) >= q ? "#3a7a2a" : "#a63020" }}>
+                        {items[m]?.name}: {hasQty(m)}/{q}
+                      </span>
+                    ))}
+                  </div>
+                  <button style={{ alignSelf: "flex-end" }} onClick={() => send({ t: "craft", item: iid })} disabled={!canCraft}>Forjar</button>
+                </div>
+              );
+            })}
           </>
         )}
         {tab === "shop" && (
@@ -593,4 +660,4 @@ function NpcDialog({ npc, char, items, onClose, send }) {
   );
 }
 
-// removed - unused
+// end
