@@ -84,3 +84,15 @@ Nenhum admin seed. Registrar novo usuário na tela de login.
 ## Não implementado / próxima iteração
 - Mais dungeons individuais com bosses únicos (o Dragon's Lair existe)
 - **Sistema de party temporário**: guildas já cobrem grupo persistente; party temporário fica para próxima iteração
+
+## Update 2026-02-06 (Iteração 5 - FINAL)
+- **Mapa Farshore massivo**: 150x120 tiles (era 60x45), 6.6x maior — grid de estradas, praça central com fonte, 15 casas espalhadas, 700 árvores + 300 flores, 3 lagos secundários, área de fazenda 20x15
+- **2 novas dungeons** com bosses únicos:
+  - **Frozen Cavern**: acessada pelo canto oeste de Farshore, com **Ice Golem** (600 HP, 38 dmg, 400 XP)
+  - **Sunken Temple**: acessada pela Sunny Beach, com **Kraken** (1000 HP, 55 dmg, 700 XP)
+- **Leaderboards**: endpoint `/api/leaderboard` + botão RANK que abre painel com Top 10 Nível, Top 10 Gold, Top 10 Guildas
+- NPCs reposicionados no mapa gigante em pontos naturais
+
+## Não implementados (honestamente)
+- **Party system temporário**: precisa lógica de proximidade para XP share + UI de convite; ficou fora do budget desta iteração
+- **Housing** (casa própria com mobília): requer sistema de propriedade de tiles + mobília + persistência de layout; iteração dedicada.

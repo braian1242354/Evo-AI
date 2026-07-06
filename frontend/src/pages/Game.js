@@ -30,6 +30,8 @@ export default function Game({ token, onLogout }) {
   const [chatGlobal, setChatGlobal] = useState(false);
   const [chatMode, setChatMode] = useState("local"); // local | global | guild
   const [showGuild, setShowGuild] = useState(false);
+  const [showLb, setShowLb] = useState(false);
+  const [lbData, setLbData] = useState(null);
   const [audioOn, setAudioOn] = useState(true);
   const [showInventory, setShowInventory] = useState(false);
   const [showQuests, setShowQuests] = useState(false);
@@ -533,6 +535,10 @@ export default function Game({ token, onLogout }) {
           <div className="side-btn" data-testid="btn-inventory" onClick={() => setShowInventory((v) => !v)}>INV</div>
           <div className="side-btn" data-testid="btn-quests" onClick={() => setShowQuests((v) => !v)}>QUEST</div>
           <div className="side-btn" data-testid="btn-guild" onClick={() => setShowGuild((v) => !v)}>GUILD</div>
+          <div className="side-btn" data-testid="btn-lb" onClick={async () => {
+            const r = await axios.get(`${API}/leaderboard`, { headers: { Authorization: `Bearer ${token}` } });
+            setLbData(r.data); setShowLb(true);
+          }}>RANK</div>
           <div className="side-btn" data-testid="btn-audio" onClick={() => {
             setAudioOn((v) => { if (v) stopAmbient(); else startAmbient(); return !v; });
           }}>{audioOn ? "SOM" : "MUDO"}</div>

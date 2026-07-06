@@ -203,6 +203,21 @@ async def get_map(map_id: str, user: dict = Depends(current_user)):
     }
 
 
+@api.get("/leaderboard")
+async def leaderboard(user: dict = Depends(current_user)):
+    top_lvl = []
+    async for c in db.characters.find({}, {"username": 1, "level": 1, "xp": 1, "gold": 1, "guild": 1}).sort([("level", -1), ("xp", -1)]).limit(10):
+        top_lvl.append({"username": c.get("username"), "level": c.get("level", 1), "xp": c.get("xp", 0), "guild": c.get("guild")})
+    top_gold = []
+    async for c in db.characters.find({}, {"username": 1, "gold": 1}).sort([("gold", -1)]).limit(10):
+        top_gold.append({"username": c.get("username"), "gold": c.get("gold", 0)})
+    guilds = []
+    async for g in db.guilds.find({}):
+        guilds.append({"name": g["_id"], "members": len(g.get("members", [])), "xp": g.get("xp", 0)})
+    guilds.sort(key=lambda x: (-x["members"], -x["xp"]))
+    return {"top_level": top_lvl, "top_gold": top_gold, "top_guilds": guilds[:10]}
+
+
 @api.get("/world/all")
 async def get_all_world(user: dict = Depends(current_user)):
     plots = []

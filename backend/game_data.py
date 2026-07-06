@@ -45,37 +45,74 @@ def _border(m, tile):
 
 
 def _generate_farshore():
-    w, h = 60, 45
+    w, h = 150, 120
     m = _empty_map(w, h, GRASS)
-    # Paths
-    _rect(m, 0, 20, w, 4, PATH)
-    _rect(m, 28, 0, 4, h, PATH)
-    # Fountain / plaza
-    _rect(m, 26, 18, 8, 8, STONE)
-    _rect(m, 29, 21, 2, 2, WATER)
-    # Houses
-    for hx, hy in [(6, 6), (18, 6), (44, 6), (6, 30), (44, 30), (18, 32)]:
+    # Multiple paths crossing (grid of roads)
+    for y_road in [30, 60, 90]:
+        _rect(m, 0, y_road, w, 4, PATH)
+    for x_road in [40, 75, 110]:
+        _rect(m, x_road, 0, 4, h, PATH)
+    # Central plaza
+    _rect(m, 71, 56, 12, 12, STONE)
+    _rect(m, 75, 60, 4, 4, WATER)
+    # Farm plots area
+    _rect(m, 90, 40, 20, 15, DIRT)
+    # Houses spread around
+    for hx, hy in [(10, 10), (50, 10), (95, 8), (130, 10),
+                   (10, 45), (10, 75), (10, 100),
+                   (50, 40), (50, 100), (95, 100), (130, 45), (130, 100),
+                   (55, 70), (95, 70), (130, 70)]:
         _rect(m, hx, hy, 8, 6, WOOD_FLOOR)
         _rect(m, hx, hy, 8, 1, WALL)
         _rect(m, hx, hy + 5, 8, 1, WALL)
         _rect(m, hx, hy, 1, 6, WALL)
         _rect(m, hx + 7, hy, 1, 6, WALL)
         m[hy + 5][hx + 3] = DOOR
-    # Farm plots area next to Rosa: patch of dirt (tillable)
-    _rect(m, 40, 12, 12, 8, DIRT)
-    # Trees decorative
+    # Lots of trees & flowers
     rng = random.Random(1)
-    for _ in range(80):
+    for _ in range(700):
         x, y = rng.randint(1, w - 2), rng.randint(1, h - 2)
         if m[y][x] == GRASS:
             m[y][x] = TREE
-    # Flowers
-    for _ in range(40):
+    for _ in range(300):
         x, y = rng.randint(1, w - 2), rng.randint(1, h - 2)
         if m[y][x] == GRASS:
             m[y][x] = FLOWER
+    # Small ponds
+    for cx, cy in [(25, 80), (110, 20), (60, 105)]:
+        _rect(m, cx, cy, 6, 4, WATER)
     _border(m, TREE)
     return m
+
+
+def _generate_frozen():
+    w, h = 60, 55
+    m = _empty_map(w, h, STONE)
+    rng = random.Random(9)
+    _border(m, WALL)
+    for _ in range(120):
+        x, y = rng.randint(1, w - 2), rng.randint(1, h - 2)
+        if rng.random() < 0.5:
+            m[y][x] = WATER  # ice
+        else:
+            m[y][x] = ROCK
+    return m
+
+
+def _generate_temple():
+    w, h = 55, 50
+    m = _empty_map(w, h, WOOD_FLOOR)
+    rng = random.Random(11)
+    _border(m, WALL)
+    # water channels
+    for i in range(3, w - 3, 8):
+        _rect(m, i, 3, 2, h - 6, WATER)
+    for _ in range(50):
+        x, y = rng.randint(1, w - 2), rng.randint(1, h - 2)
+        if m[y][x] == WOOD_FLOOR:
+            m[y][x] = ROCK
+    return m
+
 
 
 def _generate_forest():
@@ -192,13 +229,28 @@ MAPS = {
         "name": "Sunny Beach",
         "tiles": _generate_beach(),
         "spawn": {"x": 62, "y": 20},
-        "portals": [{"x": 63, "y": 20, "to": "farshore", "tx": 2, "ty": 22}],
+        "portals": [
+            {"x": 63, "y": 20, "to": "farshore", "tx": 2, "ty": 62},
+            {"x": 60, "y": 20, "to": "temple", "tx": 3, "ty": 3},
+        ],
     },
     "dungeon": {
         "name": "Dragon's Lair",
         "tiles": _generate_dungeon(),
         "spawn": {"x": 3, "y": 3},
         "portals": [{"x": 1, "y": 3, "to": "mine", "tx": 5, "ty": 5}],
+    },
+    "frozen": {
+        "name": "Frozen Cavern",
+        "tiles": _generate_frozen(),
+        "spawn": {"x": 3, "y": 3},
+        "portals": [{"x": 1, "y": 3, "to": "farshore", "tx": 4, "ty": 60}],
+    },
+    "temple": {
+        "name": "Sunken Temple",
+        "tiles": _generate_temple(),
+        "spawn": {"x": 3, "y": 3},
+        "portals": [{"x": 1, "y": 3, "to": "beach", "tx": 60, "ty": 20}],
     },
 }
 
@@ -212,6 +264,8 @@ MONSTER_TEMPLATES = {
     "troll": {"name": "Rock Troll", "hp": 180, "damage": 22, "xp": 90, "speed": 0.5, "color": "#7a6b4f", "loot": [("gold", 1.0), ("stone", 0.9)]},
     "crab": {"name": "Sand Crab", "hp": 35, "damage": 5, "xp": 12, "speed": 0.7, "color": "#d9622d", "loot": [("crab_shell", 0.6), ("gold", 0.8)]},
     "dragon": {"name": "Ancient Dragon", "hp": 800, "damage": 45, "xp": 500, "speed": 0.6, "color": "#c02020", "loot": [("dragon_scale", 1.0), ("gold", 1.0), ("gold", 1.0), ("gold", 1.0)]},
+    "ice_golem": {"name": "Ice Golem", "hp": 600, "damage": 38, "xp": 400, "speed": 0.5, "color": "#a0d0ff", "loot": [("gold", 1.0), ("stone", 1.0), ("dragon_scale", 0.3)]},
+    "kraken": {"name": "Kraken", "hp": 1000, "damage": 55, "xp": 700, "speed": 0.4, "color": "#4a2050", "loot": [("gold", 1.0), ("gold", 1.0), ("dragon_scale", 0.5), ("crab_shell", 1.0)]},
 }
 
 # Monster spawns per map: (template, count)
@@ -221,6 +275,8 @@ MAP_SPAWNS = {
     "mine": [("bat", 10), ("goblin", 6), ("troll", 3)],
     "beach": [("crab", 10), ("slime", 4)],
     "dungeon": [("dragon", 1), ("goblin", 8), ("bat", 6)],
+    "frozen": [("ice_golem", 1), ("wolf", 8), ("bat", 5)],
+    "temple": [("kraken", 1), ("bandit", 6), ("goblin", 4)],
 }
 
 # Item definitions
@@ -292,5 +348,23 @@ NPCS = [
 STARTING_INVENTORY = ["wooden_sword", "hp_potion", "hp_potion"]
 
 # XP curve
+MAPS["farshore"]["spawn"] = {"x": 75, "y": 62}
+
 def xp_for_level(lvl: int) -> int:
     return int(50 * (lvl ** 1.6))
+
+MAPS["farshore"]["portals"] = [
+    {"x": 148, "y": 62, "to": "forest", "tx": 3, "ty": 27},
+    {"x": 75, "y": 1, "to": "mine", "tx": 27, "ty": 47},
+    {"x": 1, "y": 62, "to": "beach", "tx": 62, "ty": 20},
+    {"x": 3, "y": 60, "to": "frozen", "tx": 3, "ty": 3},
+]
+# Adjust NPC positions for new bigger map
+for _n in NPCS:
+    if _n["map"] == "farshore":
+        if _n["id"] == "npc_wanderfoot": _n["x"], _n["y"] = 75, 64
+        elif _n["id"] == "npc_blacksmith": _n["x"], _n["y"] = 55, 70
+        elif _n["id"] == "npc_alchemist": _n["x"], _n["y"] = 95, 45
+        elif _n["id"] == "npc_farmer": _n["x"], _n["y"] = 95, 40
+        elif _n["id"] == "npc_crafter": _n["x"], _n["y"] = 58, 70
+
