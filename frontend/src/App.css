@@ -1,0 +1,256 @@
+/* Pixel-art MMORPG style */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+* { box-sizing: border-box; }
+
+body, html, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1a1410;
+  font-family: 'VT323', 'Courier New', monospace;
+  color: #f4e4bc;
+  image-rendering: pixelated;
+  -webkit-font-smoothing: none;
+}
+
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+.pixel-font { font-family: 'Press Start 2P', monospace; letter-spacing: 0.5px; }
+.retro-font { font-family: 'VT323', monospace; font-size: 20px; }
+
+/* Login screen */
+.login-bg {
+  position: fixed; inset: 0;
+  background: linear-gradient(180deg, #7ec8e3 0%, #a8d8b9 60%, #7cb15c 100%);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.login-bg::before {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(circle at 15% 30%, #5a8b3e 0, #5a8b3e 20px, transparent 22px),
+    radial-gradient(circle at 85% 40%, #4a7a32 0, #4a7a32 25px, transparent 27px),
+    radial-gradient(circle at 25% 75%, #3a6a28 0, #3a6a28 22px, transparent 24px),
+    radial-gradient(circle at 75% 80%, #4a7a32 0, #4a7a32 28px, transparent 30px);
+  opacity: 0.9;
+}
+
+.login-card {
+  position: relative; z-index: 2;
+  background: #d9b48a;
+  border: 4px solid #5a3a20;
+  box-shadow: 0 0 0 4px #8b5a2b, 8px 8px 0 rgba(0,0,0,0.4);
+  padding: 32px; width: 380px;
+  border-radius: 4px;
+}
+.login-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 32px; color: #f4e4bc;
+  text-shadow: 3px 3px 0 #3a2a1a, 6px 6px 0 rgba(0,0,0,0.3);
+  text-align: center; margin: 0 0 8px; letter-spacing: 2px;
+}
+.login-subtitle {
+  text-align: center; color: #5a3a20; font-size: 22px;
+  margin-bottom: 24px;
+}
+.login-tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+.login-tab {
+  flex: 1; padding: 12px; background: #a67b52; border: 3px solid #5a3a20;
+  color: #f4e4bc; font-family: 'Press Start 2P', monospace; font-size: 12px;
+  cursor: pointer; transition: transform 0.1s;
+}
+.login-tab.active { background: #8b5a2b; transform: translateY(-2px); }
+.login-tab:hover { background: #8b5a2b; }
+
+.field-label {
+  display: block; color: #3a2a1a; font-size: 20px; margin-bottom: 4px;
+}
+.field-input {
+  width: 100%; padding: 10px; background: #f4e4bc; border: 3px solid #5a3a20;
+  color: #3a2a1a; font-family: 'VT323', monospace; font-size: 22px;
+  margin-bottom: 14px; outline: none;
+}
+.field-input:focus { background: #fff8e1; border-color: #d4a54f; }
+
+.btn-primary {
+  width: 100%; padding: 14px; background: #6b8e2f; border: 3px solid #3a4a1a;
+  color: #f4e4bc; font-family: 'Press Start 2P', monospace; font-size: 14px;
+  cursor: pointer; letter-spacing: 1px;
+  box-shadow: 0 4px 0 #3a4a1a; transition: all 0.1s;
+}
+.btn-primary:hover { background: #7fa538; transform: translateY(-2px); box-shadow: 0 6px 0 #3a4a1a; }
+.btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #3a4a1a; }
+.btn-primary:disabled { background: #999; cursor: not-allowed; box-shadow: 0 4px 0 #555; }
+
+.error-msg { color: #a63020; font-size: 20px; margin-top: 10px; text-align: center; }
+
+/* Game screen */
+.game-root {
+  position: fixed; inset: 0;
+  background: #000;
+}
+.game-canvas-wrap {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  background: #1a1410;
+}
+.game-canvas {
+  display: block;
+  width: 100vw; height: 100vh;
+  cursor: crosshair;
+}
+
+/* HUD */
+.hud-topleft {
+  position: absolute; top: 12px; left: 12px;
+  background: rgba(30, 20, 10, 0.85); border: 3px solid #5a3a20;
+  padding: 8px 12px; min-width: 220px;
+  color: #f4e4bc; font-size: 20px;
+}
+.hud-name { font-family: 'Press Start 2P', monospace; font-size: 12px; color: #f4e4bc; margin-bottom: 4px; }
+.hud-bar {
+  height: 14px; background: #2a1a10; border: 2px solid #5a3a20;
+  margin-bottom: 3px; position: relative; overflow: hidden;
+}
+.hud-bar-fill { height: 100%; transition: width 0.2s; }
+.hud-bar-fill.hp { background: linear-gradient(180deg, #d4443a, #8b2a20); }
+.hud-bar-fill.mp { background: linear-gradient(180deg, #3a7ad4, #2050a0); }
+.hud-bar-fill.xp { background: linear-gradient(180deg, #d4af37, #8b7020); }
+.hud-bar-text {
+  position: absolute; inset: 0; text-align: center; font-size: 16px;
+  line-height: 12px; color: #f4e4bc; text-shadow: 1px 1px 0 #000;
+}
+
+/* Chat */
+.chat-box {
+  position: absolute; bottom: 12px; left: 12px;
+  width: 380px; height: 200px;
+  background: rgba(30, 20, 10, 0.85); border: 3px solid #5a3a20;
+  display: flex; flex-direction: column;
+}
+.chat-log { flex: 1; padding: 6px 8px; overflow-y: auto; font-size: 18px; }
+.chat-log::-webkit-scrollbar { width: 6px; }
+.chat-log::-webkit-scrollbar-thumb { background: #5a3a20; }
+.chat-msg { margin-bottom: 2px; word-wrap: break-word; }
+.chat-msg .from { color: #d4af37; }
+.chat-msg.system { color: #7fa538; font-style: italic; }
+.chat-input-row { display: flex; border-top: 2px solid #5a3a20; }
+.chat-input {
+  flex: 1; background: #f4e4bc; border: none; padding: 6px;
+  font-family: 'VT323', monospace; font-size: 18px; color: #3a2a1a; outline: none;
+}
+.chat-send {
+  background: #6b8e2f; color: #f4e4bc; border: none; padding: 6px 12px;
+  cursor: pointer; font-family: 'Press Start 2P', monospace; font-size: 10px;
+}
+
+/* Hotbar */
+.hotbar {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px;
+}
+.hotbar-slot {
+  width: 52px; height: 52px; background: rgba(30, 20, 10, 0.85);
+  border: 3px solid #5a3a20; position: relative; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.hotbar-slot:hover { border-color: #d4af37; }
+.hotbar-slot .qty { position: absolute; bottom: 1px; right: 3px; font-size: 16px; color: #f4e4bc; text-shadow: 1px 1px 0 #000; }
+.hotbar-slot .key { position: absolute; top: 1px; left: 3px; font-size: 14px; color: #d4af37; font-family: 'Press Start 2P', monospace; }
+
+/* Right side panels */
+.side-buttons {
+  position: absolute; bottom: 12px; right: 12px;
+  display: flex; gap: 4px;
+}
+.side-btn {
+  width: 52px; height: 52px; background: rgba(30, 20, 10, 0.85);
+  border: 3px solid #5a3a20; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #f4e4bc; font-family: 'Press Start 2P', monospace; font-size: 10px;
+  padding: 4px; text-align: center; line-height: 1.2;
+}
+.side-btn:hover { border-color: #d4af37; background: rgba(60, 40, 20, 0.9); }
+
+/* Modal panels */
+.panel {
+  position: absolute; background: #d9b48a; border: 4px solid #5a3a20;
+  box-shadow: 0 0 0 4px #8b5a2b, 6px 6px 0 rgba(0,0,0,0.5);
+  color: #3a2a1a;
+  min-width: 320px;
+}
+.panel-header {
+  background: #8b5a2b; color: #f4e4bc; padding: 6px 10px;
+  font-family: 'Press Start 2P', monospace; font-size: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.panel-close { cursor: pointer; padding: 2px 6px; background: #a63020; border: 2px solid #5a3a20; }
+.panel-body { padding: 12px; font-size: 20px; }
+
+.inv-grid {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+}
+.inv-cell {
+  aspect-ratio: 1; background: #a67b52; border: 2px solid #5a3a20;
+  position: relative; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 48px;
+}
+.inv-cell:hover { border-color: #d4af37; background: #b58c62; }
+.inv-cell .qty { position: absolute; bottom: 1px; right: 3px; font-size: 14px; }
+
+.equip-slot {
+  width: 56px; height: 56px; background: #a67b52; border: 3px solid #5a3a20;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.equip-label { font-size: 16px; margin-top: 2px; text-align: center; }
+
+.npc-dialog {
+  position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
+  max-width: 500px;
+}
+.npc-dialog .panel-body { font-size: 22px; line-height: 1.4; }
+
+.map-hint {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  background: rgba(30, 20, 10, 0.85); border: 3px solid #5a3a20;
+  padding: 6px 16px; font-family: 'Press Start 2P', monospace; font-size: 14px;
+  color: #d4af37;
+}
+
+.controls-hint {
+  position: absolute; top: 12px; right: 12px;
+  background: rgba(30, 20, 10, 0.85); border: 3px solid #5a3a20;
+  padding: 8px 12px; font-size: 16px; max-width: 220px;
+}
+.controls-hint b { color: #d4af37; }
+
+.floating-text {
+  position: absolute; pointer-events: none;
+  font-family: 'Press Start 2P', monospace; font-size: 14px;
+  text-shadow: 2px 2px 0 #000;
+  animation: floatup 1.2s ease-out forwards;
+}
+@keyframes floatup {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+
+.shop-item, .quest-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 8px; background: #c9a478; border: 2px solid #5a3a20;
+  margin-bottom: 4px;
+}
+.shop-item button, .quest-item button {
+  background: #6b8e2f; color: #f4e4bc; border: 2px solid #3a4a1a;
+  padding: 4px 10px; cursor: pointer; font-family: 'Press Start 2P', monospace; font-size: 10px;
+}
+.shop-item button:hover, .quest-item button:hover { background: #7fa538; }
+.shop-item button:disabled { background: #888; cursor: not-allowed; }
+
+.logout-btn {
+  background: #a63020 !important;
+}
