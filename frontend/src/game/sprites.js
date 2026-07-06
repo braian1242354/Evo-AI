@@ -352,6 +352,9 @@ export function drawItemIcon(ctx, item, px, py, size = 32) {
     shield_i: () => { ctx.fillStyle = "#a0a0b0"; ctx.beginPath(); ctx.moveTo(px + 16 * s, py + 4 * s); ctx.lineTo(px + 26 * s, py + 12 * s); ctx.lineTo(px + 16 * s, py + 28 * s); ctx.lineTo(px + 6 * s, py + 12 * s); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#5a5a6a"; ctx.fillRect(px + 14 * s, py + 12 * s, 4 * s, 10 * s); },
     bow_s: () => { ctx.strokeStyle = "#8b5a2b"; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.arc(px + 20 * s, py + 16 * s, 12 * s, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke(); ctx.strokeStyle = "#f4e4bc"; ctx.lineWidth = 1 * s; ctx.beginPath(); ctx.moveTo(px + 20 * s, py + 4 * s); ctx.lineTo(px + 20 * s, py + 28 * s); ctx.stroke(); },
     bow_l: () => { ctx.strokeStyle = "#5a3a20"; ctx.lineWidth = 4 * s; ctx.beginPath(); ctx.arc(px + 22 * s, py + 16 * s, 14 * s, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke(); ctx.strokeStyle = "#f4e4bc"; ctx.lineWidth = 1 * s; ctx.beginPath(); ctx.moveTo(px + 22 * s, py + 2 * s); ctx.lineTo(px + 22 * s, py + 30 * s); ctx.stroke(); },
+    seed: () => { ctx.fillStyle = "#8b6f3a"; ctx.beginPath(); ctx.ellipse(px + 16 * s, py + 18 * s, 6 * s, 8 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#5a4a2a"; ctx.fillRect(px + 14 * s, py + 12 * s, 4 * s, 4 * s); },
+    wheat: () => { ctx.fillStyle = "#d4b04f"; ctx.fillRect(px + 12 * s, py + 4 * s, 8 * s, 22 * s); ctx.fillStyle = "#f0d070"; for (let i = 0; i < 4; i++) { ctx.fillRect(px + 10 * s, py + (6 + i * 5) * s, 12 * s, 3 * s); } },
+    carrot: () => { ctx.fillStyle = "#e07030"; ctx.beginPath(); ctx.moveTo(px + 16 * s, py + 28 * s); ctx.lineTo(px + 8 * s, py + 8 * s); ctx.lineTo(px + 24 * s, py + 8 * s); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#3a7a2a"; ctx.fillRect(px + 12 * s, py + 2 * s, 8 * s, 6 * s); },
   };
   const fn = iconMap[item.icon];
   if (fn) fn();

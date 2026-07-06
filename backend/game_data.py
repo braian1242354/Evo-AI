@@ -61,6 +61,8 @@ def _generate_farshore():
         _rect(m, hx, hy, 1, 6, WALL)
         _rect(m, hx + 7, hy, 1, 6, WALL)
         m[hy + 5][hx + 3] = DOOR
+    # Farm plots area next to Rosa: patch of dirt (tillable)
+    _rect(m, 40, 12, 12, 8, DIRT)
     # Trees decorative
     rng = random.Random(1)
     for _ in range(80):
@@ -249,6 +251,10 @@ ITEMS = {
     "iron_shield": {"name": "Iron Shield", "type": "armor", "slot": "shield", "defense": 8, "value": 100, "icon": "shield_i"},
     "short_bow": {"name": "Short Bow", "type": "weapon", "slot": "weapon", "damage": 8, "ranged": True, "value": 60, "icon": "bow_s"},
     "long_bow": {"name": "Long Bow", "type": "weapon", "slot": "weapon", "damage": 18, "ranged": True, "value": 180, "icon": "bow_l"},
+    "wheat_seed": {"name": "Wheat Seed", "type": "seed", "grows_into": "wheat", "grow_time": 45, "value": 3, "icon": "seed"},
+    "carrot_seed": {"name": "Carrot Seed", "type": "seed", "grows_into": "carrot", "grow_time": 60, "value": 4, "icon": "seed"},
+    "wheat": {"name": "Wheat", "type": "material", "value": 8, "icon": "wheat"},
+    "carrot": {"name": "Carrot", "type": "material", "value": 12, "icon": "carrot"},
 }
 
 # Crafting recipes: item -> {materials: {id: qty}, gold_cost}
@@ -275,6 +281,9 @@ NPCS = [
     {"id": "npc_mineboss", "map": "mine", "x": 27, "y": 45, "name": "Capataz Bran",
      "dialog": "As profundezas escondem trolls e riquezas. Traga-me 10 minérios de ferro. A passagem para o Covil do Dragão está a nordeste (5,5).",
      "quest": {"id": "q2", "title": "Mineirador", "desc": "Colete 10 minérios de ferro.", "target_item": "iron_ore", "count": 10, "reward_xp": 120, "reward_gold": 100}},
+    {"id": "npc_farmer", "map": "farshore", "x": 44, "y": 8, "name": "Fazendeira Rosa",
+     "dialog": "Vendo sementes! Cave a terra próxima da minha casa (tiles de dirt) e plante para colher!",
+     "shop": ["wheat_seed", "carrot_seed"]},
     {"id": "npc_crafter", "map": "farshore", "x": 16, "y": 30, "name": "Artesão Kord",
      "dialog": "Traga materiais brutos e eu forjarei equipamentos poderosos para você!",
      "crafter": True},

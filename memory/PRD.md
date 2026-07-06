@@ -73,3 +73,14 @@ Nenhum admin seed. Registrar novo usuário na tela de login.
 - **Housing/farm plots persistente**: requer sistema de terreno propriedade + servidor de plantação/colheita com timers reais + interface de casa; ficou fora dessa iteração por complexidade (necessita ~500 linhas adicionais)
 - Mais boss dungeons individuais (o Dragon's Lair já existe)
 - Sistema de grupos com XP compartilhado (guildas foram feitas, party system fica para depois)
+
+## Update 2026-02-06 (Iteração 4)
+- **Farm plots persistentes**: nova NPC "Fazendeira Rosa" vende sementes (wheat_seed, carrot_seed). Área de dirt em Farshore (40-52, 12-20) para plantar. Tecla **P** planta/colhe no tile à frente. Plots são persistidos em MongoDB (`plots` collection) com timer real (45s wheat, 60s carrot). Estado ready fica destacado com borda amarela.
+- **Escudo bloquear ativo**: tecla **B** ativa bloqueio por 3s reduzindo dano recebido pela metade (requer shield equipado)
+- **Tiro múltiplo do arco**: tecla **R** com arco equipado custa 5 MP e acerta até 3 monstros em linha (4 tiles alcance)
+- **Novos itens**: wheat_seed, carrot_seed, wheat, carrot com ícones desenhados
+- **Backend WS**: `plot_plant`, `plot_harvest`, `block`, `multishot`
+
+## Não implementado / próxima iteração
+- Mais dungeons individuais com bosses únicos (o Dragon's Lair existe)
+- **Sistema de party temporário**: guildas já cobrem grupo persistente; party temporário fica para próxima iteração

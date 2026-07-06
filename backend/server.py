@@ -205,11 +205,15 @@ async def get_map(map_id: str, user: dict = Depends(current_user)):
 
 @api.get("/world/all")
 async def get_all_world(user: dict = Depends(current_user)):
+    plots = []
+    async for p in db.plots.find({}):
+        plots.append(p)
     return {
         "maps": {mid: {"name": m["name"], "tiles": m["tiles"], "portals": m["portals"]} for mid, m in MAPS.items()},
         "npcs": NPCS,
         "items": ITEMS,
         "recipes": RECIPES,
+        "plots": plots,
     }
 
 
@@ -320,7 +324,11 @@ async def game_loop():
                 if abs(target["x"] - mob["x"]) + abs(target["y"] - mob["y"]) <= 1:
                     if now - mob["last_attack"] > 1.5:
                         mob["last_attack"] = now
-                        dmg = max(1, mob["damage"] - total_defense(target) // 2)
+                        raw = mob["damage"] - total_defense(target) // 2
+                        # Shield block active?
+                        if target.get("blocking_until", 0) > now:
+                            raw = raw // 2
+                        dmg = max(1, raw)
                         target["hp"] = max(0, target["hp"] - dmg)
                         await world.broadcast(mob["map"], {"t": "combat", "attacker": mob["id"], "target": target["_id"], "dmg": dmg, "target_hp": target["hp"]})
                         if target["hp"] <= 0:
@@ -564,6 +572,65 @@ async def ws_endpoint(ws: WebSocket):
                     await db.characters.update_one({"_id": user_id}, {"$set": char})
             elif t == "ping":
                 await ws.send_json({"t": "pong"})
+            elif t == "plot_plant":
+                nx, ny = int(msg["x"]), int(msg["y"])
+                seed_id = msg.get("seed")
+                seed = ITEMS.get(seed_id)
+                if seed and seed.get("type") == "seed" and _has_item(char, seed_id) and abs(nx - char["x"]) + abs(ny - char["y"]) <= 1:
+                    from game_data import DIRT
+                    if MAPS[char["map"]]["tiles"][ny][nx] == DIRT:
+                        existing = await db.plots.find_one({"map": char["map"], "x": nx, "y": ny})
+                        if not existing:
+                            _remove_item(char, seed_id, 1)
+                            plot = {
+                                "_id": str(uuid.uuid4()), "owner": user_id, "map": char["map"],
+                                "x": nx, "y": ny, "seed": seed_id, "crop": seed["grows_into"],
+                                "planted_at": time.time(), "grow_time": seed["grow_time"],
+                            }
+                            await db.plots.insert_one(plot)
+                            await world.broadcast(char["map"], {"t": "plot_update", "plot": plot})
+                            await ws.send_json({"t": "char_update", "char": _char_public(char), "msg": f"Plantou {seed['name']}"})
+                            await db.characters.update_one({"_id": user_id}, {"$set": char})
+            elif t == "plot_harvest":
+                nx, ny = int(msg["x"]), int(msg["y"])
+                if abs(nx - char["x"]) + abs(ny - char["y"]) <= 1:
+                    plot = await db.plots.find_one({"map": char["map"], "x": nx, "y": ny})
+                    if plot and plot["owner"] == user_id and time.time() - plot["planted_at"] >= plot["grow_time"]:
+                        _add_item(char, plot["crop"], random.randint(2, 4))
+                        char["xp"] += 8
+                        maybe_levelup(char)
+                        await db.plots.delete_one({"_id": plot["_id"]})
+                        await world.broadcast(char["map"], {"t": "plot_remove", "x": nx, "y": ny})
+                        await ws.send_json({"t": "char_update", "char": _char_public(char), "msg": f"Colheu {ITEMS[plot['crop']]['name']}!"})
+                        await db.characters.update_one({"_id": user_id}, {"$set": char})
+            elif t == "block":
+                char["blocking_until"] = time.time() + 3.0
+                await ws.send_json({"t": "block_active"})
+            elif t == "multishot":
+                weap = char["equipment"].get("weapon")
+                if weap and ITEMS.get(weap, {}).get("ranged") and char["mp"] >= 5:
+                    char["mp"] -= 5
+                    dir_ = char.get("dir", "down")
+                    dxs = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}[dir_]
+                    dmg = total_damage(char)
+                    hit_count = 0
+                    for step in range(1, 5):
+                        tx = char["x"] + dxs[0] * step
+                        ty = char["y"] + dxs[1] * step
+                        for mob in world.monsters.values():
+                            if mob["map"] == char["map"] and mob["hp"] > 0 and mob["x"] == tx and mob["y"] == ty:
+                                mob["hp"] = max(0, mob["hp"] - dmg)
+                                await world.broadcast(char["map"], {"t": "combat", "attacker": user_id, "target": mob["id"], "dmg": dmg, "target_hp": mob["hp"]})
+                                if mob["hp"] <= 0:
+                                    char["xp"] += mob["xp"]
+                                    mob["respawn_at"] = time.time() + 20
+                                    await world.broadcast(char["map"], {"t": "monster_died", "id": mob["id"]})
+                                hit_count += 1
+                                if hit_count >= 3: break
+                        if hit_count >= 3: break
+                    maybe_levelup(char)
+                    await ws.send_json({"t": "char_update", "char": _char_public(char)})
+                    await db.characters.update_one({"_id": user_id}, {"$set": char})
             elif t == "chat_global":
                 text = str(msg.get("text", ""))[:200]
                 if text:

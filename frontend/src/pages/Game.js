@@ -61,6 +61,7 @@ export default function Game({ token, onLogout }) {
         stateRef.current.npcs = w.data.npcs;
         stateRef.current.items = w.data.items;
         stateRef.current.recipes = w.data.recipes || {};
+        stateRef.current.plots = w.data.plots || [];
 
         ws = new WebSocket(WS_URL);
         wsRef.current = ws;
@@ -178,6 +179,17 @@ export default function Game({ token, onLogout }) {
         stateRef.current.effects = stateRef.current.effects || [];
         stateRef.current.effects.push({ type: m.spell, x: cx, y: cy, dir: m.dir, born: performance.now() });
         if (m.spell === "heal") sfx.heal(); else sfx.spell();
+        break;
+      }
+      case "plot_update": {
+        const plots = stateRef.current.plots || [];
+        const i = plots.findIndex((p) => p.map === m.plot.map && p.x === m.plot.x && p.y === m.plot.y);
+        if (i >= 0) plots[i] = m.plot; else plots.push(m.plot);
+        stateRef.current.plots = plots;
+        break;
+      }
+      case "plot_remove": {
+        stateRef.current.plots = (stateRef.current.plots || []).filter((p) => !(p.map === st.char.map && p.x === m.x && p.y === m.y));
         break;
       }
       default: break;
@@ -305,6 +317,24 @@ export default function Game({ token, onLogout }) {
         ctx.strokeStyle = "#f0c040";
         ctx.lineWidth = 2;
         ctx.strokeRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+      });
+      // Draw plots (crops)
+      const nowT = performance.now() / 1000;
+      (st.plots || []).filter((p) => p.map === st.char.map).forEach((p) => {
+        const px = p.x * TILE_SIZE - camX;
+        const py = p.y * TILE_SIZE - camY;
+        const age = nowT - (p.planted_at || 0);
+        const ready = age >= p.grow_time;
+        const stage = Math.min(3, Math.floor((age / p.grow_time) * 4));
+        // small plant sprite
+        ctx.fillStyle = ready ? "#f0c040" : "#3a7a2a";
+        for (let i = 0; i <= stage; i++) {
+          ctx.fillRect(px + 8 + i * 4, py + 22 - i * 3, 3, 6 + i * 2);
+        }
+        if (ready) {
+          ctx.strokeStyle = "#f0c040"; ctx.lineWidth = 2;
+          ctx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        }
       });
       // NPCs
       st.npcs.filter((n) => n.map === st.char.map).forEach((n) => {
@@ -448,9 +478,10 @@ export default function Game({ token, onLogout }) {
         <div className="controls-hint">
           <b>WASD/Setas</b> mover<br />
           <b>Espaço</b> atacar/coletar/falar<br />
-          <b>F</b> fireball (8MP) &nbsp; <b>H</b> heal (10MP)<br />
-          <b>I</b> inventário &nbsp; <b>Q</b> quests<br />
-          <b>1-9</b> usar item &nbsp; <b>Enter</b> chat
+          <b>F</b> fireball &nbsp; <b>H</b> heal<br />
+          <b>B</b> bloquear (escudo) &nbsp; <b>R</b> tiro múltiplo<br />
+          <b>P</b> plantar/colher (fazenda)<br />
+          <b>I</b> inv &nbsp; <b>Q</b> quests &nbsp; <b>1-9</b> hotbar &nbsp; <b>Enter</b> chat
         </div>
 
         {/* Chat */}
