@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import axios from "axios";
 import { TILE_SIZE, drawTile, drawCharacter, drawMonster, drawNPC, drawItemIcon, TILES } from "../game/sprites";
+import { sfx, startAmbient, stopAmbient } from "../game/audio";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const WS_URL = `${process.env.REACT_APP_BACKEND_URL.replace(/^http/, "ws")}/api/ws`;
@@ -27,6 +28,9 @@ export default function Game({ token, onLogout }) {
   const [chat, setChat] = useState([]);
   const [chatInput, setChatInput] = useState("");
   const [chatGlobal, setChatGlobal] = useState(false);
+  const [chatMode, setChatMode] = useState("local"); // local | global | guild
+  const [showGuild, setShowGuild] = useState(false);
+  const [audioOn, setAudioOn] = useState(true);
   const [showInventory, setShowInventory] = useState(false);
   const [showQuests, setShowQuests] = useState(false);
   const [dialogNpc, setDialogNpc] = useState(null);
@@ -51,6 +55,7 @@ export default function Game({ token, onLogout }) {
     let ws;
     (async () => {
       try {
+        startAmbient();
         const w = await axios.get(`${API}/world/all`, { headers: { Authorization: `Bearer ${token}` } });
         stateRef.current.allMaps = w.data.maps;
         stateRef.current.npcs = w.data.npcs;
@@ -122,49 +127,57 @@ export default function Game({ token, onLogout }) {
         if (m.target && st.monsters[m.target]) {
           st.monsters[m.target].hp = m.target_hp;
           addFloating(`-${m.dmg}`, st.monsters[m.target].x, st.monsters[m.target].y, "#ff5050");
+          sfx.hit();
         }
         if (m.target === st.char?.id) {
           st.char.hp = m.target_hp;
           setChar({ ...st.char });
           addFloating(`-${m.dmg}`, st.char.x, st.char.y, "#ff5050");
+          sfx.hit();
         }
         break;
       }
       case "loot": {
         st.char = m.char; setChar(m.char);
-        if (m.leveled) addChat({ from: "Sistema", text: `LEVEL UP! Nível ${m.char.level}!`, sys: true });
+        if (m.leveled) { addChat({ from: "Sistema", text: `LEVEL UP! Nível ${m.char.level}!`, sys: true }); sfx.levelup(); }
         m.gained.forEach((g) => {
           const it = st.items[g.item];
           addChat({ from: "Loot", text: `+${g.qty} ${it?.name || g.item}`, sys: true });
         });
         addFloating(`+${m.xp} XP`, m.char.x, m.char.y, "#f0c040");
+        sfx.coin();
         break;
       }
       case "gathered": {
         st.char = m.char; setChar(m.char);
         const it = st.items[m.item];
         addChat({ from: "Coleta", text: `+${m.qty} ${it?.name || m.item}`, sys: true });
-        if (m.leveled) addChat({ from: "Sistema", text: `LEVEL UP! Nível ${m.char.level}!`, sys: true });
+        if (m.leveled) { addChat({ from: "Sistema", text: `LEVEL UP! Nível ${m.char.level}!`, sys: true }); sfx.levelup(); }
+        sfx.gather();
         break;
       }
       case "char_update":
         st.char = m.char; setChar(m.char);
+        if (m.msg) addChat({ from: "Sistema", text: m.msg, sys: true });
         break;
-      case "you_died":
+      case "you_died": {
         st.char = m.char; setChar(m.char);
         addChat({ from: "Sistema", text: "Você morreu! Retornando à cidade.", sys: true });
         const md = st.allMaps[m.char.map];
         st.mapData = md; setMapName(md.name);
+        sfx.death();
         break;
+      }
       case "chat":
-        addChat({ from: m.from, text: m.text, global: m.global });
+        addChat({ from: m.from, text: m.text, global: m.global, guild: m.guild });
+        sfx.chat();
         break;
       case "spell_cast": {
-        // visual effect
         const cx = m.x * TILE_SIZE + TILE_SIZE / 2;
         const cy = m.y * TILE_SIZE + TILE_SIZE / 2;
         stateRef.current.effects = stateRef.current.effects || [];
         stateRef.current.effects.push({ type: m.spell, x: cx, y: cy, dir: m.dir, born: performance.now() });
+        if (m.spell === "heal") sfx.heal(); else sfx.spell();
         break;
       }
       default: break;
@@ -186,16 +199,24 @@ export default function Game({ token, onLogout }) {
       else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { dx = -1; dir = "left"; }
       else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { dx = 1; dir = "right"; }
       else if (e.key === " ") {
-        // Attack/gather in front
+        sfx.attack();
         const fx = st.char.x + (dir === "left" ? -1 : dir === "right" ? 1 : 0);
         const fy = st.char.y + (dir === "up" ? -1 : dir === "down" ? 1 : 0);
-        // Find monster at (fx,fy)
+        // Check ranged weapon: look in facing direction up to 4 tiles for a monster
+        const w = st.items[st.char.equipment?.weapon];
+        if (w?.ranged) {
+          const dxs = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }[dir];
+          for (let step = 1; step <= 4; step++) {
+            const tx = st.char.x + dxs[0] * step;
+            const ty = st.char.y + dxs[1] * step;
+            const mob = Object.values(st.monsters).find((mo) => mo.x === tx && mo.y === ty && mo.hp > 0);
+            if (mob) { send({ t: "attack", id: mob.id }); return; }
+          }
+        }
         const mob = Object.values(st.monsters).find((mo) => mo.x === fx && mo.y === fy && mo.hp > 0);
         if (mob) { send({ t: "attack", id: mob.id }); return; }
-        // NPC?
         const npc = st.npcs.find((n) => n.map === st.char.map && n.x === fx && n.y === fy);
         if (npc) { setDialogNpc(npc); return; }
-        // Gather
         send({ t: "gather", x: fx, y: fy });
         return;
       } else if (e.key === "i" || e.key === "I") { setShowInventory((v) => !v); return; }
@@ -219,6 +240,7 @@ export default function Game({ token, onLogout }) {
       const nx = st.char.x + dx, ny = st.char.y + dy;
       // Update walk phase
       st.walkPhase = ((st.walkPhase || 0) + 1) % 4;
+      sfx.step();
       send({ t: "move", x: nx, y: ny, dir });
       st.char.x = nx; st.char.y = ny;
     };
@@ -379,7 +401,8 @@ export default function Game({ token, onLogout }) {
   const sendChat = (e) => {
     e?.preventDefault();
     if (chatInput.trim()) {
-      send({ t: chatGlobal ? "chat_global" : "chat", text: chatInput.trim() });
+      const type = chatMode === "global" ? "chat_global" : chatMode === "guild" ? "guild_chat" : "chat";
+      send({ t: type, text: chatInput.trim() });
       setChatInput("");
     }
   };
@@ -434,19 +457,22 @@ export default function Game({ token, onLogout }) {
         <div className="chat-box" data-testid="chat-box">
           <div className="chat-log">
             {chat.map((m, i) => (
-              <div key={i} className={`chat-msg ${m.sys ? "system" : ""}`} style={m.global ? { color: "#ffb020" } : {}}>
-                <span className="from">[{m.global ? "GLOBAL " : ""}{m.from}]</span> {m.text}
+              <div key={i} className={`chat-msg ${m.sys ? "system" : ""}`}
+                style={m.global ? { color: "#ffb020" } : m.guild ? { color: "#7fd08f" } : {}}>
+                <span className="from">[{m.global ? "GLOBAL " : m.guild ? "GUILDA " : ""}{m.from}]</span> {m.text}
               </div>
             ))}
           </div>
           <form className="chat-input-row" onSubmit={sendChat}>
-            <button type="button" className="chat-send" style={{ background: chatGlobal ? "#a63020" : "#5a3a20" }}
-              onClick={() => setChatGlobal((v) => !v)} data-testid="chat-toggle-global">
-              {chatGlobal ? "GLOBAL" : "LOCAL"}
+            <button type="button" className="chat-send"
+              style={{ background: chatMode === "global" ? "#a63020" : chatMode === "guild" ? "#3a6a2a" : "#5a3a20" }}
+              onClick={() => setChatMode(chatMode === "local" ? "global" : chatMode === "global" ? "guild" : "local")}
+              data-testid="chat-toggle-global">
+              {chatMode.toUpperCase()}
             </button>
             <input data-testid="chat-input" className="chat-input" value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder={chatGlobal ? "Mensagem global..." : "Mensagem local..."} maxLength={200} />
+              placeholder={`Mensagem ${chatMode}...`} maxLength={200} />
             <button className="chat-send" type="submit">ENVIAR</button>
           </form>
         </div>
@@ -475,11 +501,16 @@ export default function Game({ token, onLogout }) {
         <div className="side-buttons">
           <div className="side-btn" data-testid="btn-inventory" onClick={() => setShowInventory((v) => !v)}>INV</div>
           <div className="side-btn" data-testid="btn-quests" onClick={() => setShowQuests((v) => !v)}>QUEST</div>
+          <div className="side-btn" data-testid="btn-guild" onClick={() => setShowGuild((v) => !v)}>GUILD</div>
+          <div className="side-btn" data-testid="btn-audio" onClick={() => {
+            setAudioOn((v) => { if (v) stopAmbient(); else startAmbient(); return !v; });
+          }}>{audioOn ? "SOM" : "MUDO"}</div>
           <div className="side-btn logout-btn" data-testid="btn-logout" onClick={onLogout}>SAIR</div>
         </div>
 
         {showInventory && <InventoryPanel char={c} items={items} onClose={() => setShowInventory(false)} send={send} />}
         {showQuests && <QuestsPanel char={c} onClose={() => setShowQuests(false)} send={send} />}
+        {showGuild && <GuildPanel char={c} onClose={() => setShowGuild(false)} send={send} />}
         {dialogNpc && <NpcDialog npc={dialogNpc} char={c} items={items} onClose={() => setDialogNpc(null)} send={send} />}
       </div>
     </div>
@@ -521,6 +552,12 @@ function InventoryPanel({ char, items, onClose, send }) {
             <div className="equip-label">Arma</div>
             <div className="equip-slot" onClick={() => char.equipment.weapon && send({ t: "unequip", slot: "weapon" })}>
               {char.equipment.weapon && <ItemIcon icon={items[char.equipment.weapon]?.icon} />}
+            </div>
+          </div>
+          <div>
+            <div className="equip-label">Escudo</div>
+            <div className="equip-slot" onClick={() => char.equipment.shield && send({ t: "unequip", slot: "shield" })}>
+              {char.equipment.shield && <ItemIcon icon={items[char.equipment.shield]?.icon} />}
             </div>
           </div>
         </div>
@@ -653,6 +690,40 @@ function NpcDialog({ npc, char, items, recipes, onClose, send }) {
                 </div>
               );
             })}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function GuildPanel({ char, onClose, send }) {
+  const [name, setName] = useState("");
+  return (
+    <div className="panel" style={{ top: 60, right: 76, width: 380 }} data-testid="panel-guild">
+      <div className="panel-header">GUILDA<span className="panel-close" onClick={onClose}>X</span></div>
+      <div className="panel-body">
+        {char.guild ? (
+          <>
+            <div style={{ marginBottom: 12 }}>Você é membro da guilda: <b>{char.guild}</b></div>
+            <div style={{ fontSize: 18, color: "#5a3a20" }}>
+              Use o chat com botão GUILD para conversar com os membros. Todos os membros compartilham o nome da guilda no topo do personagem.
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ marginBottom: 12 }}>Você não pertence a nenhuma guilda.</div>
+            <div style={{ marginBottom: 6 }}>Criar (custa 100💰):</div>
+            <input className="field-input" value={name} onChange={(e) => setName(e.target.value)}
+              placeholder="Nome da guilda" maxLength={20} data-testid="guild-name-input" />
+            <div style={{ display: "flex", gap: 6 }}>
+              <button className="btn-primary" style={{ flex: 1 }}
+                onClick={() => name.trim() && send({ t: "guild_create", name: name.trim() })}
+                data-testid="guild-create">CRIAR</button>
+              <button className="btn-primary" style={{ flex: 1, background: "#4a7ac9" }}
+                onClick={() => name.trim() && send({ t: "guild_join", name: name.trim() })}
+                data-testid="guild-join">ENTRAR</button>
+            </div>
           </>
         )}
       </div>

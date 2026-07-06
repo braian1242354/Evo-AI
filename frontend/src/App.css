@@ -162,8 +162,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 /* Right side panels */
 .side-buttons {
-  position: absolute; bottom: 12px; right: 12px;
-  display: flex; gap: 4px;
+  position: absolute; bottom: 60px; right: 12px;
+  display: flex; gap: 4px; flex-wrap: wrap; max-width: 240px;
+  justify-content: flex-end;
 }
 .side-btn {
   width: 52px; height: 52px; background: rgba(30, 20, 10, 0.85);

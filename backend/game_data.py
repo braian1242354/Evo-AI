@@ -241,11 +241,14 @@ ITEMS = {
     "iron_armor": {"name": "Iron Armor", "type": "armor", "slot": "chest", "defense": 10, "value": 150, "icon": "armor_i"},
     "leather_helm": {"name": "Leather Helm", "type": "armor", "slot": "head", "defense": 2, "value": 25, "icon": "helm_l"},
     "iron_helm": {"name": "Iron Helm", "type": "armor", "slot": "head", "defense": 6, "value": 90, "icon": "helm_i"},
-    "hp_potion": {"name": "Health Potion", "type": "consumable", "heal": 40, "value": 15, "icon": "potion_r"},
-    "mp_potion": {"name": "Mana Potion", "type": "consumable", "mana": 30, "value": 15, "icon": "potion_b"},
+    "hp_potion": {"name": "Health Potion", "type": "consumable", "heal": 40, "value": 15, "icon": "potion_r"},    "mp_potion": {"name": "Mana Potion", "type": "consumable", "mana": 30, "value": 15, "icon": "potion_b"},
     "dragon_scale": {"name": "Dragon Scale", "type": "material", "value": 80, "icon": "scale"},
     "dragon_sword": {"name": "Dragon Sword", "type": "weapon", "slot": "weapon", "damage": 40, "value": 500, "icon": "sword_d"},
     "dragon_armor": {"name": "Dragon Armor", "type": "armor", "slot": "chest", "defense": 20, "value": 400, "icon": "armor_d"},
+    "wooden_shield": {"name": "Wooden Shield", "type": "armor", "slot": "shield", "defense": 3, "value": 25, "icon": "shield_w"},
+    "iron_shield": {"name": "Iron Shield", "type": "armor", "slot": "shield", "defense": 8, "value": 100, "icon": "shield_i"},
+    "short_bow": {"name": "Short Bow", "type": "weapon", "slot": "weapon", "damage": 8, "ranged": True, "value": 60, "icon": "bow_s"},
+    "long_bow": {"name": "Long Bow", "type": "weapon", "slot": "weapon", "damage": 18, "ranged": True, "value": 180, "icon": "bow_l"},
 }
 
 # Crafting recipes: item -> {materials: {id: qty}, gold_cost}
@@ -265,7 +268,7 @@ NPCS = [
      "quest": {"id": "q1", "title": "Caçador Iniciante", "desc": "Mate 5 slimes na floresta.", "target": "slime", "count": 5, "reward_xp": 50, "reward_gold": 30}},
     {"id": "npc_blacksmith", "map": "farshore", "x": 14, "y": 30, "name": "Ferreiro Grimm",
      "dialog": "Armas e armaduras da melhor qualidade!",
-     "shop": ["wooden_sword", "iron_sword", "steel_sword", "leather_armor", "iron_armor", "leather_helm", "iron_helm"]},
+     "shop": ["wooden_sword", "iron_sword", "steel_sword", "leather_armor", "iron_armor", "leather_helm", "iron_helm", "wooden_shield", "iron_shield", "short_bow", "long_bow"]},
     {"id": "npc_alchemist", "map": "farshore", "x": 46, "y": 8, "name": "Alquimista Vera",
      "dialog": "Poções frescas para sua jornada!",
      "shop": ["hp_potion", "mp_potion"]},

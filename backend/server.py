@@ -116,9 +116,10 @@ def new_character(user_id: str, username: str, gender: str) -> dict:
         "y": MAPS["farshore"]["spawn"]["y"],
         "dir": "down",
         "inventory": [{"item": i, "qty": 1} for i in STARTING_INVENTORY],
-        "equipment": {"weapon": None, "chest": None, "head": None},
+        "equipment": {"weapon": None, "chest": None, "head": None, "shield": None},
         "quests": {},
         "kills": {},
+        "guild": None,
         "created": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -282,6 +283,7 @@ def _char_public(c: dict) -> dict:
         "map": c["map"], "x": c["x"], "y": c["y"], "dir": c.get("dir", "down"),
         "equipment": c["equipment"], "inventory": c["inventory"],
         "quests": c.get("quests", {}), "kills": c.get("kills", {}),
+        "guild": c.get("guild"),
         "xp_next": xp_for_level(c["level"]),
     }
 
@@ -443,7 +445,10 @@ async def ws_endpoint(ws: WebSocket):
             elif t == "attack":
                 target_id = msg.get("id")
                 mob = world.monsters.get(target_id)
-                if mob and mob["map"] == char["map"] and mob["hp"] > 0 and abs(mob["x"] - char["x"]) + abs(mob["y"] - char["y"]) <= 1:
+                weap = char["equipment"].get("weapon")
+                is_ranged = weap and ITEMS.get(weap, {}).get("ranged")
+                max_range = 4 if is_ranged else 1
+                if mob and mob["map"] == char["map"] and mob["hp"] > 0 and abs(mob["x"] - char["x"]) + abs(mob["y"] - char["y"]) <= max_range:
                     dmg = total_damage(char)
                     mob["hp"] = max(0, mob["hp"] - dmg)
                     await world.broadcast(char["map"], {"t": "combat", "attacker": user_id, "target": mob["id"], "dmg": dmg, "target_hp": mob["hp"]})
@@ -503,7 +508,7 @@ async def ws_endpoint(ws: WebSocket):
                     await db.characters.update_one({"_id": user_id}, {"$set": char})
             elif t == "unequip":
                 slot = msg.get("slot")
-                if slot in ("weapon", "chest", "head"):
+                if slot in ("weapon", "chest", "head", "shield"):
                     old = char["equipment"].get(slot)
                     if old:
                         char["equipment"][slot] = None

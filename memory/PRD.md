@@ -61,3 +61,15 @@ Nenhum admin seed. Registrar novo usuário na tela de login.
 - **Novo mapa dungeon**: "Dragon's Lair" acessível pelo Deep Mine (portal em 5,5)
 - **Boss dragão** com 800 HP, 45 dmg, 500 XP + dragon scales para forjar Dragon Sword (40 dmg) e Dragon Armor (20 def)
 - **Backend**: novos endpoints WS: `spell`, `craft`, `chat_global`; novos itens (dragon_scale, dragon_sword, dragon_armor)
+
+## Update 2026-02-06 (Iteração 3)
+- **Sons procedurais via WebAudio API** (`src/game/audio.js`): sfx para ataque, hit, pickup, level up, spell, heal, chat, morte, coin, step, portal. Música ambiente com notas em pentatônica C. Botão SOM/MUDO no HUD.
+- **Sistema de guildas**: criar (100 gold) / entrar em guilda, chat exclusivo por guilda (mode toggle LOCAL/GLOBAL/GUILD). Persistido em MongoDB `guilds` collection.
+- **Novo slot: escudo** (equipment.shield) + itens `wooden_shield`, `iron_shield` na loja
+- **Novas armas ranged**: `short_bow` e `long_bow` (`ranged: True`) atacam de até 4 tiles de distância na direção que o jogador olha
+- **Botão GUILD** no HUD abrindo painel de guilda; botão SOM/MUDO liga/desliga áudio
+
+## Ainda não implementado / próximas iterações
+- **Housing/farm plots persistente**: requer sistema de terreno propriedade + servidor de plantação/colheita com timers reais + interface de casa; ficou fora dessa iteração por complexidade (necessita ~500 linhas adicionais)
+- Mais boss dungeons individuais (o Dragon's Lair já existe)
+- Sistema de grupos com XP compartilhado (guildas foram feitas, party system fica para depois)
